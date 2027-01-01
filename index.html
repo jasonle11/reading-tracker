@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kệ sách của tôi</title>
+<title>MyBookshelf</title>
 <meta name="claude:search" content="Reading tracker dạng kệ sách. Ghi trang đang đọc, xem streak, lịch đọc và mục tiêu số sách trong năm, thêm ảnh bìa, nhập dữ liệu từ Goodreads hoặc Kindle.">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,800;1,500&family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -48,7 +48,7 @@ input,select{background:var(--card);border:1px solid var(--line);border-radius:6
 #note{margin-top:10px;color:var(--bad);font-size:13px}
 @media(max-width:560px){header h1{font-size:25px}header .wide{display:none}.stats{gap:16px}main{gap:24px;padding-top:14px}}
 </style>
-<div class="row spread"><h1>Kệ sách của tôi</h1><div class="row"><button id="importBtn" aria-label="Nhập dữ liệu">Nhập<span class="wide"> dữ liệu</span></button><button class="main" id="addBtn" aria-label="Thêm sách">Thêm<span class="wide"> sách</span></button></div></div>
+<div class="row spread"><h1>MyBookshelf</h1><div class="row"><button id="installBtn" hidden>Cài app</button><button id="importBtn" aria-label="Nhập dữ liệu">Nhập<span class="wide"> dữ liệu</span></button><button class="main" id="addBtn" aria-label="Thêm sách">Thêm<span class="wide"> sách</span></button></div></div>
 <div class="stats">
 <button class="stat" id="goalBtn" title="Đổi mục tiêu"><span id="goalLabel">Mục tiêu năm</span><b id="goalNum">–</b><span class="bar"><i id="goalBar" style="width:0"></i></span><span id="pace"></span></button>
 <div class="stat"><span>Streak</span><b id="streak">–</b><ul id="dots" aria-label="7 ngày gần nhất"></ul><span id="streakNote"></span></div>
@@ -79,13 +79,15 @@ input,select{background:var(--card);border:1px solid var(--line);border-radius:6
 .shelf{margin-bottom:22px}
 .shelf h2{font-size:19px;margin-bottom:6px}
 /* mỗi hàng cao 178px: 164px cho sách, 14px cho tấm gỗ */
-.books{display:flex;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;column-gap:3px;row-gap:14px;min-height:178px;padding:0 10px 14px;background:repeating-linear-gradient(to bottom,transparent 0 164px,var(--woodhi) 164px 168px,var(--wood) 168px 178px)}
-.spine{height:var(--h);width:var(--w);margin-bottom:0;align-self:flex-end;border:0;border-radius:3px 3px 0 0;background:var(--c);color:#fff;padding:10px 0;position:relative;display:flex;justify-content:center;overflow:visible;box-shadow:inset 3px 0 0 #ffffff26,inset -3px 0 0 #00000033;transition:transform .15s}
+.books{display:flex;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;column-gap:5px;row-gap:14px;min-height:178px;padding:0 10px 14px;background:repeating-linear-gradient(to bottom,transparent 0 164px,var(--woodhi) 164px 168px,var(--wood) 168px 178px)}
+.spine{width:98px;height:147px;border:0;border-radius:2px 4px 0 0;background:var(--c);color:#fff;padding:0;position:relative;transition:transform .15s}
 .cell{height:164px;display:flex;align-items:flex-end}
-.spine.face{width:auto;padding:0;background:none}
-.spine.face img{height:100%;width:auto;min-width:60px;max-width:130px;object-fit:cover;display:block;border-radius:2px 4px 0 0}
+.spine img{width:100%;height:100%;object-fit:cover;display:block;border-radius:2px 4px 0 0}
 .spine:hover{transform:translateY(-6px)}
-.spine span{writing-mode:vertical-rl;font:500 14px/1.1 var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:100%}
+.plain{height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:12px 8px 10px 13px;text-align:left;border-radius:inherit;box-shadow:inset 5px 0 0 #00000038,inset 0 0 0 1px #ffffff2b;overflow:hidden}
+.plain b,.plain small{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word}
+.plain b{font:700 15px/1.2 var(--disp);-webkit-line-clamp:5}
+.plain small{font-size:11px;line-height:1.25;-webkit-line-clamp:2;flex:none}
 .spine i{position:absolute;left:50%;margin-left:-4px;bottom:-16px;width:8px;height:18px;background:var(--ribbon);clip-path:polygon(0 0,100% 0,100% 100%,50% 70%,0 100%)}
 .books .none{align-self:center;color:var(--mute);font-size:13px;margin:0 auto;height:164px;display:flex;align-items:center}
 </style>
@@ -113,9 +115,11 @@ input,select{background:var(--card);border:1px solid var(--line);border-radius:6
 <style>
 dialog{border:0;border-radius:10px;background:var(--wall);color:var(--ink);padding:20px;width:min(460px,calc(100vw - 24px));max-height:90vh;overflow:auto}
 dialog::backdrop{background:#0009}
-dialog form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+dialog form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+dialog input[type=date]{min-width:0;padding-inline:8px 4px}
 dialog label{font-size:12px;color:var(--mute);display:block}
 dialog .full{grid-column:1/-1}
+#bookInfo{color:var(--bad);font-size:13px}#bookInfo:empty{display:none}
 #coverRow{display:flex;gap:14px;align-items:center}
 #coverImg{width:72px;height:108px;object-fit:cover;border-radius:2px 5px 5px 2px;background:var(--c0)}
 #coverRow .pick{position:relative;display:inline-flex;align-items:center;font-size:15px;color:var(--ink);border:1px solid var(--line);background:var(--card);border-radius:6px;padding:8px 14px;min-height:40px;cursor:pointer}
@@ -134,8 +138,10 @@ dialog .full{grid-column:1/-1}
 <label>Tổng số trang<input id="f_total" type="number" min="1" inputmode="numeric"></label>
 <label>Kệ<select id="f_status"><option value="reading">Đang đọc</option><option value="want">Muốn đọc</option><option value="done">Đã đọc</option><option value="drop">Bỏ dở</option></select></label>
 <label>Đang ở<input id="f_current" type="number" min="0" inputmode="numeric"></label>
+<label>Ngày bắt đầu<input id="f_started" type="date"></label>
 <label>Ngày đọc xong<input id="f_finished" type="date"></label>
-<label>Đánh giá<select id="f_rating"><option value="0">Chưa chấm</option><option value="5">5 sao</option><option value="4">4 sao</option><option value="3">3 sao</option><option value="2">2 sao</option><option value="1">1 sao</option></select></label>
+<label class="full">Đánh giá<select id="f_rating"><option value="0">Chưa chấm</option><option value="5">5 sao</option><option value="4">4 sao</option><option value="3">3 sao</option><option value="2">2 sao</option><option value="1">1 sao</option></select></label>
+<div class="full" id="bookInfo" role="alert"></div>
 <div class="full" id="coverRow"><img id="coverImg" alt="Ảnh bìa" hidden><div><div class="row"><label class="pick"><span id="coverPick">Chọn ảnh bìa</span><input id="f_cover" type="file" accept="image/*" aria-label="Chọn ảnh bìa"></label><a class="pick" id="coverFind" target="_blank" rel="noopener noreferrer">Tìm bìa</a><button type="button" id="coverDel">Bỏ bìa</button></div><div class="mute" id="coverInfo" role="status"></div></div></div>
 <div class="full row spread"><button type="button" class="danger" id="delBtn">Xoá sách</button><div class="row"><button type="button" data-close>Đóng</button><button class="main" id="saveBtn">Lưu sách</button></div></div>
 </form></dialog>
@@ -162,6 +168,7 @@ const COLORS=['#23395b','#3f6b4e','#7b2d35','#86631a','#56406b','#1f6469','#8a4b
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return iso(d)};
+const span=(a,b)=>a&&b&&b>=a?Math.round((Date.parse(b)-Date.parse(a))/864e5)+1:0;
 const vn=s=>s.split('-').reverse().join('/');
 const hash=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -290,9 +297,11 @@ function progress(k,date,next){
     const old=b.current||0;let now=Math.max(0,next(old));
     if(b.total)now=Math.min(now,b.total);
     const finished=!!b.total&&now>=b.total,n={...b,current:now};
+    if(!b.started?!old&&now>0:date<b.started)n.started=date;
+    const took=finished?span(n.started,date):0;
     if(finished){n.status='done';n.finished=date}
     if(!await commit(k,date,now-old,n))return;
-    toast(finished?'Đã đọc xong “'+b.title+'”.':'Đã ghi '+(now>old?'+'+(now-old)+(b.unit==='%'?'%':' trang')+', ':'')+vn(date)+'.',
+    toast(finished?'Đã đọc xong “'+b.title+'”'+(took?' trong '+took+' ngày':'')+'.':'Đã ghi '+(now>old?'+'+(now-old)+(b.unit==='%'?'%':' trang')+', ':'')+vn(date)+'.',
       ()=>queue=queue.then(async()=>{if(books[k]?.current===now&&await commit(k,date,old-now,b))toast('Đã hoàn tác.')}));
   });
 }
@@ -334,7 +343,7 @@ function renderDesk(items,sample){
       quick.append(q);
     }
     const edit=el('button',{id:'e_'+k,className:'edit',textContent:'Sửa',type:'button'});edit.setAttribute('aria-label','Sửa '+b.title);quick.append(edit);edit.onclick=()=>openBook(sample?null:k);
-    const top=el('div',{className:'top'},el('div',{},el('h3',{textContent:b.title}),el('div',{className:'mute',textContent:b.author||''}),bar,el('span',{textContent:info}))),src=coverSrc(b.cover);
+    const top=el('div',{className:'top'},el('div',{},el('h3',{textContent:b.title}),el('div',{className:'mute',textContent:b.author||''}),bar,el('span',{textContent:info}),...(b.started?[el('span',{className:'mute',textContent:'Bắt đầu '+vn(b.started)+(span(b.started,ago(0))?', ngày thứ '+span(b.started,ago(0)):'')})]:[]))),src=coverSrc(b.cover);
     if(src){const im=el('img',{src,alt:''});im.onerror=()=>im.remove();top.prepend(im)}
     card.append(el('span',{className:'ribbon'}),top,quick,form);
     desk.append(card);
@@ -344,6 +353,8 @@ function renderDesk(items,sample){
 }
 
 const expanded={};
+/* stand-in for a book with no cover image: main title (subtitle and series cut) and author on a plain colour */
+const plain=b=>el('span',{className:'plain'},el('b',{textContent:b.title.replace(/\s*\([^)]*\)\s*$/,'').split(': ')[0]||b.title}),el('small',{textContent:b.author||''}));
 function renderShelves(list,sample){
   const root=$('shelfList');root.replaceChildren();
   for(const [st,name] of [['want','Muốn đọc'],['done','Đã đọc'],['drop','Bỏ dở']]){
@@ -352,13 +363,11 @@ function renderShelves(list,sample){
     const row=el('div',{className:'books'});
     for(const [k,b] of expanded[st]?items:items.slice(0,40)){
       const h=hash(b.title);
-      const s=el('button',{className:'spine',title:b.title+(b.author?' — '+b.author:'')},el('span',{textContent:b.title}));
+      const s=el('button',{className:'spine',title:b.title+(b.author?' — '+b.author:'')},plain(b));
       s.setAttribute('aria-label',s.title);
       s.style.setProperty('--c',COLORS[h%8]);
-      s.style.setProperty('--h',(126+h%34)+'px');
-      s.style.setProperty('--w',Math.max(30,Math.min(58,(b.unit==='%'?250:b.total||250)/11))+'px');
       const src=coverSrc(b.cover);
-      if(src){const t=s.firstChild,im=el('img',{src,alt:''});im.onerror=()=>{s.classList.remove('face');im.replaceWith(t)};s.classList.add('face');t.replaceWith(im)}
+      if(src){const t=s.firstChild,im=el('img',{src,alt:''});im.onerror=()=>im.replaceWith(t);t.replaceWith(im)}
       if(b.current&&st!=='done')s.append(el('i'));
       s.onclick=()=>openBook(sample?null:k);
       row.append(el('div',{className:'cell'},s));
@@ -390,12 +399,17 @@ function renderCal(year){
 /* ---------- dialogs ---------- */
 function syncUnit(){const p=$('f_unit').value==='%';$('f_total').disabled=p;if(p)$('f_total').value=100;$('f_current').max=$('f_total').value}
 $('f_unit').onchange=()=>{if($('f_unit').value!=='%')$('f_total').value='';syncUnit()};
+$('f_status').onchange=()=>{
+  const v=$('f_status').value,was=editing?books[editing]?.status:'';
+  if(v==='reading'&&was!=='reading'&&!$('f_started').value)$('f_started').value=ago(0);
+  if(!editing&&v!=='reading'&&$('f_started').value===ago(0))$('f_started').value='';
+};
 $('f_total').oninput=()=>$('f_current').max=$('f_total').value;
 function openBook(k){
-  editing=k;const b=k?books[k]:{status:'reading',unit:'trang'};
-  $('bookForm').reset();
+  editing=k;const b=k?books[k]:{status:'reading',unit:'trang',started:ago(0)};
+  $('bookForm').reset();$('bookInfo').textContent='';
   $('dlgTitle').textContent=k?'Sửa sách':'Thêm sách';
-  for(const f of ['title','author','total','current','finished'])$('f_'+f).value=b[f]??'';
+  for(const f of ['title','author','total','current','started','finished'])$('f_'+f).value=b[f]??'';
   $('f_unit').value=b.unit||'trang';$('f_status').value=b.status;$('f_rating').value=b.rating||0;
   $('delBtn').hidden=!k;$('delBtn').textContent='Xoá sách';delete $('delBtn').dataset.sure;
   cover={};showCover(coverSrc(b.cover));$('coverRow').hidden=!(assets||local);$('coverInfo').textContent='Chọn file, chụp ảnh, hoặc dán ảnh đã copy vào đây.';findLink();
@@ -408,8 +422,9 @@ $('bookForm').onsubmit=async e=>{
   e.preventDefault();
   if($('saveBtn').disabled)return;
   const old=editing?books[editing]:{};
-  const b={...old,title:$('f_title').value.trim(),author:$('f_author').value.trim(),unit:$('f_unit').value,total:+$('f_total').value||0,status:$('f_status').value,current:+$('f_current').value||0,finished:$('f_finished').value,rating:+$('f_rating').value,added:old.added||iso(new Date())};
+  const b={...old,title:$('f_title').value.trim(),author:$('f_author').value.trim(),unit:$('f_unit').value,total:+$('f_total').value||0,status:$('f_status').value,current:+$('f_current').value||0,started:$('f_started').value,finished:$('f_finished').value,rating:+$('f_rating').value,added:old.added||iso(new Date())};
   if(!b.title)return;
+  if(b.status==='done'&&b.started&&b.finished&&b.finished<b.started){$('bookInfo').textContent='Ngày đọc xong đang trước ngày bắt đầu. Sửa lại rồi lưu.';return}
   if(b.status==='done'){if(!b.finished&&old.status!=='done')b.finished=iso(new Date());if(b.total)b.current=b.total}else b.finished='';
   const k=editing||uid(),was=old.cover;let fresh='';
   $('saveBtn').disabled=true;
@@ -492,7 +507,34 @@ $('impForm').onsubmit=async e=>{
   info.textContent=n<fresh.length?'Nhập được '+n+' / '+fresh.length+' cuốn. Chọn lại file và bấm Nhập sách để nhập phần còn lại.':'Đã nhập '+n+' cuốn, bỏ qua '+(items.length-n)+' cuốn trùng.';
 };
 
+/* desktop app: icon inside the installed window, install button where Claude offers it */
+function appIcon(){
+  const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+  const box=(col,a,b,w,h,r)=>{x.fillStyle=col;x.beginPath();x.roundRect(a,b,w,h,r);x.fill()};
+  box('#e6ebe7',12,12,232,232,52);
+  box('#9b2c35',54,72,34,112,5);box('#2f6b52',92,54,40,130,5);box('#e2a012',136,84,30,100,5);
+  box('#f8faf8',54,92,34,7,0);box('#f8faf8',92,78,40,7,0);box('#17232b',136,104,30,7,0);
+  x.save();x.translate(172,184);x.rotate(-.2);box('#17232b',0,-114,32,114,5);box('#e2a012',0,-94,32,7,0);x.restore();
+  box('#5a3a28',36,184,184,20,5);box('#7d543a',36,184,184,6,3);
+  return c.toDataURL('image/png');
+}
+async function desk(){
+  if(!window.claude?.use)return;
+  const d=await claude.use('desktop');if(!d)return;
+  if(d.app?.dock){await d.app.dock.setIcon(appIcon());return}
+  if(!d.install||await d.install.state()!=='available')return;
+  const b=$('installBtn');b.hidden=false;
+  b.onclick=async()=>{
+    try{
+      const r=await d.install.request();
+      if(r==='installed'){b.hidden=true;toast('Đang cài app. Claude sẽ báo khi xong.')}
+      else if(r!=='cancelled')toast('Chưa cài được. Thử mục Install as app trong menu của trang.');
+    }catch(e){toast('Chưa cài được. Thử mục Install as app trong menu của trang.')}
+  };
+}
+
 init();
+desk().catch(()=>{});
 </script>
 </body>
 </html>
